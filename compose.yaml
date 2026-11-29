@@ -1,0 +1,21 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        BASE_PATH: ${BASE_PATH:-}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8080}:80"
+    environment:
+      DEVSHELF_NAME: ${DEVSHELF_NAME:-DevShelf}
+      DEVSHELF_URL: ${DEVSHELF_URL:-http://localhost:8080}
+      DEVSHELF_DB_DSN: ${DEVSHELF_DB_DSN:?Set the MariaDB DSN in .env}
+      DEVSHELF_DB_USER: ${DEVSHELF_DB_USER:?Set the database user in .env}
+      DEVSHELF_DB_PASSWORD: ${DEVSHELF_DB_PASSWORD:?Set the database password in .env}
+    volumes:
+      - devshelf-storage:/var/www/devshelf/storage
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  devshelf-storage:

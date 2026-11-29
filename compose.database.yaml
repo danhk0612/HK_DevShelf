@@ -1,0 +1,23 @@
+# Optional: only for installations without an existing MariaDB server.
+services:
+  app:
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_DATABASE: devshelf
+      MARIADB_USER: ${DEVSHELF_DB_USER:?Set DB user}
+      MARIADB_PASSWORD: ${DEVSHELF_DB_PASSWORD:?Set DB password}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - devshelf-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+volumes:
+  devshelf-db:

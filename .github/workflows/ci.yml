@@ -1,0 +1,148 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: ci-only-password
+          MARIADB_DATABASE: devshelf_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      DEVSHELF_URL: http://127.0.0.1:8080
+      DEVSHELF_DB_DSN: mysql:host=127.0.0.1;port=3306;dbname=devshelf_test;charset=utf8mb4
+      DEVSHELF_DB_USER: root
+      DEVSHELF_DB_PASSWORD: ci-only-password
+      DEVSHELF_STORAGE: /tmp/devshelf-ci-storage
+      DEVSHELF_TEST_PASSWORD: ci-only-administrator-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, curl, dom, gd, fileinfo, session
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist
+      - run: npm ci --prefix frontend
+      - run: npm run check --prefix frontend
+      - run: npm run build --prefix frontend
+      - run: php tests/deployment.php
+      - run: find backend public deploy tests -name '*.php' -exec php -l {} \;
+      - run: composer audit && npm audit --prefix frontend
+      - run: |
+          php backend/bin/console.php migrate
+          printf '%s\n' "$DEVSHELF_TEST_PASSWORD" | php backend/bin/console.php admin
+          php -S 127.0.0.1:8080 -t public public/router.php >/tmp/devshelf-ci-server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/api/v1/health && break; sleep 1; done
+      - run: php tests/integration.php
+      - run: php tests/audit.php
+      - run: node tests/mcp-client.mjs
+      - run: npx --prefix frontend playwright install --with-deps chromium
+      - run: node tests/browser.mjs
+      - run: node tests/browser-recovery.mjs
+      - run: python3 scripts/package.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: devshelf-release
+          path: dist/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-evidence
+          path: test-results/
+  docker:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        base: ["", "/shelf-check"]
+    steps:
+      - uses: actions/checkout@v4
+      # Reproduce NAS ACL-backed source modes in this disposable checkout only.
+      - run: chmod 000 public/.htaccess public/api.php backend/bin/console.php
+      - run: docker build --build-arg BASE_PATH="${{ matrix.base }}" -t devshelf:test .
+      - run: |
+          docker run -d --name devshelf-smoke -p 127.0.0.1:8080:80 -e DEVSHELF_URL="http://127.0.0.1:8080${{ matrix.base }}" devshelf:test
+          for i in $(seq 1 60); do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' devshelf-smoke)" = healthy ]; then
+              curl -fsS "http://127.0.0.1:8080${{ matrix.base }}/" >/dev/null
+              curl -fsS "http://127.0.0.1:8080${{ matrix.base }}/api/v1/health"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs devshelf-smoke
+          docker inspect --format '{{json .State.Health}}' devshelf-smoke
+          exit 1
+      - if: always()
+        run: docker rm -f -v devshelf-smoke || true
+  release:
+    # A new package.json version on main releases only after both validation jobs.
+    needs: [test, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    concurrency:
+      group: devshelf-release
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: devshelf-release
+          path: dist
+      - name: Select unreleased version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./frontend/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "number=$version" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$version" >/tmp/devshelf-release.json 2>/tmp/devshelf-release-error; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          elif grep -q 'HTTP 404' /tmp/devshelf-release-error; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            cat /tmp/devshelf-release-error
+            exit 1
+          fi
+      - name: Build and publish image
+        if: steps.version.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build --platform linux/amd64 --build-arg BASE_PATH= \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.licenses=MIT" \
+            -t "$image:$VERSION" -t "$image:sha-$GITHUB_SHA" .
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image:$VERSION"
+          docker push "$image:sha-$GITHUB_SHA"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$image:$VERSION" > dist/IMAGE_DIGEST.txt
+          cp "docs/releases/$VERSION.md" /tmp/devshelf-release-notes.md
+          printf '\nImage digest: `%s`\n' "$(cat dist/IMAGE_DIGEST.txt)" >> /tmp/devshelf-release-notes.md
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "DevShelf $VERSION" \
+            --notes-file /tmp/devshelf-release-notes.md \
+            dist/*.zip dist/SHA256SUMS dist/IMAGE_DIGEST.txt \
+            compose.image.yaml compose.database.yaml .env.example

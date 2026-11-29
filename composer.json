@@ -1,0 +1,6 @@
+{
+  "name": "devshelf/devshelf", "description": "Self-hosted development resource library", "type": "project", "license": "MIT",
+  "require": {"php": "^8.2", "ext-pdo": "*", "ext-pdo_mysql": "*", "ext-mbstring": "*", "ext-curl": "*", "ext-dom": "*", "ext-gd": "*", "ext-fileinfo": "*", "ext-session": "*", "mcp/sdk": "0.10.0", "nyholm/psr7": "^1.8", "nyholm/psr7-server": "^1.1", "league/commonmark": "^2.7"},
+  "autoload": {"psr-4": {"DevShelf\\": "backend/src/"}},
+  "config": {"allow-plugins": {"php-http/discovery": false}, "sort-packages": true, "platform": {"php": "8.2.30"}}
+}

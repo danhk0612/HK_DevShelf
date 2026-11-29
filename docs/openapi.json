@@ -1,0 +1,1380 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DevShelf API",
+    "version": "0.1.0",
+    "description": "See API.md for field bounds, examples and role policy. Bearer tokens cannot mutate. Session writes require X-CSRF-Token."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "BearerToken": []
+    },
+    {
+      "AdminSession": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health only, does not test database",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "security": []
+      }
+    },
+    "/session": {
+      "get": {
+        "summary": "Session, CSRF and configuration",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "security": []
+      }
+    },
+    "/login": {
+      "post": {
+        "summary": "Administrator login; CSRF required",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username",
+                  "password"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "maxLength": 72,
+                    "description": "At most 72 UTF-8 bytes; NUL is not allowed."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/logout": {
+      "post": {
+        "summary": "Administrator logout",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/resources": {
+      "get": {
+        "summary": "Search resource summaries / create resource (admin)",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Search all content including Korean",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "skill/instruction/reference/prompt",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tags",
+            "in": "query",
+            "description": "Comma-separated IDs, AND semantics",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "unreviewed/reviewed/recommended/on_hold",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "favorite",
+            "in": "query",
+            "description": "0 or 1",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "ai_allowed",
+            "in": "query",
+            "description": "0 or 1; AI tokens remain restricted",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "created/updated/title",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Page from 1",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Default 20, maximum 100",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Search resource summaries / create resource (admin)",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          },
+          "201": {
+            "description": "Created"
+          },
+          "409": {
+            "description": "Duplicate URL, error.details.existing contains ID and title"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourceInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/resources/{id}": {
+      "get": {
+        "summary": "Resource detail or administrator mutation",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Resource detail or administrator mutation",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          },
+          "409": {
+            "description": "edit_conflict (stale revision), or duplicate_url for resources; no changes committed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "revision"
+                    ],
+                    "properties": {
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Revision returned by the last read; stale values return 409 edit_conflict."
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Resource detail or administrator mutation",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          },
+          "409": {
+            "description": "edit_conflict (stale revision), or duplicate_url for resources; no changes committed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "revision"
+                    ],
+                    "properties": {
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Revision returned by the last read; stale values return 409 edit_conflict."
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Resource detail or administrator mutation",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/resources/{id}/thumbnail": {
+      "get": {
+        "summary": "Authenticated thumbnail or administrator replacement",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "post": {
+        "summary": "Authenticated thumbnail or administrator replacement",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Authenticated thumbnail or administrator replacement",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tags": {
+      "get": {
+        "summary": "Visible tags / administrator creation",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        }
+      },
+      "post": {
+        "summary": "Visible tags / administrator creation",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          },
+          "201": {
+            "description": "Created"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tags/{id}": {
+      "put": {
+        "summary": "Administrator tag management",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Administrator tag management",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/collections": {
+      "get": {
+        "summary": "List / administrator creation of ordered collections",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        }
+      },
+      "post": {
+        "summary": "List / administrator creation of ordered collections",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          },
+          "201": {
+            "description": "Created"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/collections/{id}": {
+      "get": {
+        "summary": "Collection detail or administrator mutation",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "put": {
+        "summary": "Collection detail or administrator mutation",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          },
+          "409": {
+            "description": "edit_conflict (stale revision), or duplicate_url for resources; no changes committed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CollectionInput"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "revision"
+                    ],
+                    "properties": {
+                      "revision": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "description": "Revision returned by the last read; stale values return 409 edit_conflict."
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Collection detail or administrator mutation",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/collections/{id}/export": {
+      "get": {
+        "summary": "Export collection using shared AI visibility policy",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "markdown",
+                "json"
+              ]
+            }
+          },
+          {
+            "name": "include_notes",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            }
+          },
+          {
+            "name": "include_body",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ko",
+                "en"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/prompts": {
+      "post": {
+        "summary": "Read-only prompt generation; AI tokens permitted",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromptInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metadata": {
+      "post": {
+        "summary": "Administrator-only explicit metadata fetch",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "maxLength": 4096
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tokens": {
+      "get": {
+        "summary": "Administrator-only token management",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        }
+      },
+      "post": {
+        "summary": "Administrator-only token management",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          },
+          "201": {
+            "description": "Created"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tokens/{id}": {
+      "delete": {
+        "summary": "Administrator token revocation",
+        "responses": {
+          "200": {
+            "description": "Success; JSON data envelope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Read-only token, CSRF or origin violation"
+          },
+          "422": {
+            "description": "Input validation failed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerToken": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "AdminSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "devshelf_session"
+      }
+    },
+    "schemas": {
+      "ResourceInput": {
+        "type": "object",
+        "required": [
+          "title",
+          "type"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "skill",
+              "instruction",
+              "reference",
+              "prompt"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 50000
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          "ai_allowed": {
+            "type": "boolean",
+            "default": false
+          },
+          "favorite": {
+            "type": "boolean",
+            "default": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unreviewed",
+              "reviewed",
+              "recommended",
+              "on_hold"
+            ]
+          },
+          "provenance": {
+            "type": "string",
+            "enum": [
+              "authored",
+              "excerpt"
+            ]
+          }
+        }
+      },
+      "CollectionInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "resource_ids"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "resource_ids": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "PromptInput": {
+        "type": "object",
+        "properties": {
+          "resource_ids": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "include_notes": {
+            "type": "boolean",
+            "default": false
+          },
+          "include_body": {
+            "type": "boolean",
+            "default": false
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ko",
+              "en"
+            ],
+            "default": "ko"
+          }
+        }
+      }
+    }
+  }
+}
