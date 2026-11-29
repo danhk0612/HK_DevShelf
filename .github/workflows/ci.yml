@@ -65,6 +65,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         base: ["", "/shelf-check"]
     steps:
@@ -74,6 +75,10 @@ jobs:
       - run: docker build --build-arg BASE_PATH="${{ matrix.base }}" -t devshelf:test .
       - run: |
           docker run -d --name devshelf-smoke -p 127.0.0.1:8080:80 -e DEVSHELF_URL="http://127.0.0.1:8080${{ matrix.base }}" devshelf:test
+          docker exec devshelf-smoke sh -c 'ls -la public; sha256sum public/api.php public/.htaccess; cat public/.htaccess; cat /etc/apache2/sites-enabled/000-default.conf; cat /etc/apache2/conf-enabled/devshelf-path.conf'
+          docker exec devshelf-smoke apache2ctl -S
+          curl -sS -i "http://127.0.0.1:8080${{ matrix.base }}/api/v1/health" || true
+          curl -sS -i "http://127.0.0.1:8080${{ matrix.base }}/api.php" || true
           for i in $(seq 1 60); do
             if [ "$(docker inspect --format '{{.State.Health.Status}}' devshelf-smoke)" = healthy ]; then
               curl -fsS "http://127.0.0.1:8080${{ matrix.base }}/" >/dev/null
