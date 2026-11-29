@@ -169,3 +169,15 @@
 
 
 첫 원격 CI에서 앱 검사 전체는 통과했으나 Docker 검사에 실패했습니다. mode 000 재현용 소스를 일반 runner 권한으로 전달하면 이미지의 api.php/.htaccess가 0바이트가 되는 것을 실제 크기와 빈 파일 SHA-256으로 확인했습니다. CI의 해당 빌드만 sudo로 읽게 하고, 빌드 전 원본과 이미지 내부 세 파일의 해시를 대조하도록 보완했습니다. Dockerfile도 필수 파일이 비면 빌드를 거절합니다. NAS의 root/ACL 기반 읽기 조건과 CI 일반 사용자 조건을 구분합니다.
+
+
+## GitHub / GHCR 공개 배포 — 2026-11-29
+
+소스 `d81c87d13e4f3807338f657f87e3e234678b62f1`의 [원격 CI](https://github.com/danhk0612/HK_DevShelf/actions/runs/46241341467)에서 test, Docker 루트/하위 경로, release 작업이 모두 성공했습니다. CI 권한 재현용 빌드의 파일 해시 비교와 실제 healthy도 통과했습니다. [v0.1.0 Release](https://github.com/danhk0612/HK_DevShelf/releases/tag/v0.1.0)에 ZIP·체크섬·Compose·환경 예제·이미지 digest가 공개됐습니다.
+
+공개 이미지: `ghcr.io/danhk0612/hk_devshelf:0.1.0`.
+고정 digest: `ghcr.io/danhk0612/hk_devshelf@sha256:a2f9bfd0c757f39f84fd47b17be98aebafc3a0da61f5eb5cc5bb836f65423e86`.
+
+GitHub 로그인 없이 registry 익명 토큰을 받아 manifest와 config를 읽고, manifest SHA-256이 Release의 digest와 같은지 직접 확인했습니다. 플랫폼 linux/amd64와 OCI 소스 커밋도 일치했고 모든 이미지 레이어 33개의 익명 HEAD 요청이 200이었습니다. 이 환경에는 Docker 데몬이 없어 실제 `docker pull` 및 이 공개 이미지의 NAS 기동은 아직 실행하지 않았습니다. 배포 ZIP 두 개는 공개 Release에서 다시 내려받아 SHA256SUMS, ZIP 무결성, 파일별 manifest를 검사했습니다.
+
+GitHub가 `.env.example` 첨부 이름을 `default.env.example`로 바꾸므로 설치 안내에 저장할 이름을 명시했습니다. 운영 HTTPS 프록시·공개 이미지 NAS 설치·백업 복구는 남은 단계입니다.
