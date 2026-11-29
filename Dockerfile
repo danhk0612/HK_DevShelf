@@ -25,7 +25,8 @@ COPY public/api.php public/.htaccess public/
 COPY --from=frontend /src/public/ public/
 # NAS ACL-backed sources may arrive with POSIX mode 000. Normalize only
 # image-owned application files; never change the host tree or mounted data.
-RUN chgrp -R www-data backend config public \
+RUN test -s public/api.php && test -s public/.htaccess && test -s backend/bin/console.php \
+    && chgrp -R www-data backend config public \
     && find backend config public -type d -exec chmod 0750 {} + \
     && find backend config public -type f -exec chmod 0640 {} +
 COPY deploy/apache.conf /etc/apache2/sites-available/000-default.conf
