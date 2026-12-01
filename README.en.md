@@ -6,7 +6,7 @@ Korean is the default UI language. English, light and dark themes are built in. 
 
 ## Install the published Docker image
 
-Download `compose.image.yaml`, `compose.database.yaml` and `.env.example` from [Releases](https://github.com/danhk0612/HK_DevShelf/releases). If GitHub names the environment attachment `default.env.example`, save it as `.env.example`. The image `ghcr.io/danhk0612/hk_devshelf:0.1.0` targets Linux amd64 and root-path installations. Configure your own domain and credentials at runtime; no source checkout, Node or Composer is needed.
+Download `compose.image.yaml`, `compose.database.yaml` and `.env.example` from [Releases](https://github.com/danhk0612/HK_DevShelf/releases). If GitHub names the environment attachment `default.env.example`, save it as `.env.example`. The image `ghcr.io/danhk0612/hk_devshelf:0.1.1` targets Linux amd64 and root-path installations. Configure your own domain and credentials at runtime; no source checkout, Node or Composer is needed.
 
 Copy `.env.example` to `.env`. For the optional new DB, set the DSN to `mysql:host=db;port=3306;dbname=devshelf;charset=utf8mb4` and choose a unique database password.
 

@@ -42,7 +42,16 @@ try {
  check(request('/api/v1/tokens','GET',null,true)[0]===403,'AI token management denied');
  [$code,$r]=request('/api/v1/tags','GET',null,true);check(!str_contains(json_encode($r,JSON_UNESCAPED_UNICODE),'비공개태그-'.$suffix),'AI tag visibility');
  [$code,$r]=request('/api/v1/collections/'.$collection,'GET',null,true);check($r['data']['omitted']===1&&array_column($r['data']['resources'],'id')===[$public],'AI collection visibility');
- foreach(['markdown','json'] as $format){[$code,$r,$raw]=request('/api/v1/collections/'.$collection.'/export?format='.$format.'&include_body=1','GET',null,true);check($code===200&&!str_contains($raw,'SECRET-'.$suffix),'AI '.$format.' export visibility');}
+ foreach(['markdown','json'] as $format){
+     [$code,$r,$raw]=request('/api/v1/collections/'.$collection.'/export?format='.$format.'&include_body=1','GET',null,true);
+     check($code===200&&!str_contains($raw,'SECRET-'.$suffix),'AI '.$format.' export visibility');
+     check($r['data']['omitted']===1,'AI '.$format.' export omitted count');
+     if($format==='markdown'){
+         $markdown=$r['data']['markdown'];
+         check(preg_match('/^(`{3,})json\n(.*?)\n\1$/ms',$markdown,$match)===1,'export contains fenced JSON');
+         check(json_decode($match[2],true,512,JSON_THROW_ON_ERROR)['omitted']===1 && str_ends_with($markdown,"제외된 자료: 1\n"),'Markdown JSON and summary agree');
+     }
+ }
  [$code,$r,$raw]=request('/api/v1/prompts','POST',['resource_ids'=>[$private,$public],'include_body'=>true,'include_notes'=>true],true);check($code===200&&$r['data']['omitted']===1&&!str_contains($raw,'SECRET-'.$suffix),'AI prompt visibility');
  [$code,$r]=request('/api/v1/prompts','POST',['resource_ids'=>[$private,$public],'include_body'=>true]);check(count($r['data']['data']['resources'])===2,'human export includes explicit private selection');
  check(request('/api/v1/resources','GET',null,true,['Origin: https://attacker.example'])[0]===403,'Origin protection');

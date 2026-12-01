@@ -7,7 +7,7 @@ function reply(mixed $data,int $status=200): never {http_response_code($status);
 function body(): array {if((int)($_SERVER['CONTENT_LENGTH']??0)>262144)throw new ApiError(413,'request_too_large');$raw=file_get_contents('php://input',false,null,0,262145);if(strlen($raw)>262144)throw new ApiError(413,'request_too_large');try{$p=json_decode($raw,true,32,JSON_THROW_ON_ERROR);}catch(JsonException){throw new ApiError(400,'invalid_json');}if(!is_array($p)||!str_starts_with(ltrim($raw),'{'))throw new ApiError(400,'invalid_json');return $p;}
 try {
 $c=new Config();$path=parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH);$base=$c->base();if($base && !str_starts_with($path,$base.'/'))throw new ApiError(404,'not_found');$path=substr($path,strlen($base));$method=$_SERVER['REQUEST_METHOD'];
-if($path==='/api/v1/health'&&$method==='GET')reply(['status'=>'ok','version'=>'0.1.0']);
+if($path==='/api/v1/health'&&$method==='GET')reply(['status'=>'ok','version'=>'0.1.1']);
 $db=new Db($c);$auth=new Auth($db,$c);$auth->origin();
 if($path==='/api/v1/session'&&$method==='GET') {$auth->session();reply(['authenticated'=>!empty($_SESSION['user']),'csrf'=>$_SESSION['csrf'],'name'=>$c->get('name'),'url'=>$c->get('url'),'setup_required'=>!$db->one('SELECT id FROM users LIMIT 1')]);}
 if($path==='/api/v1/login'&&$method==='POST')reply($auth->login(body()));

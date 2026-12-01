@@ -17,7 +17,7 @@
 
 ## 공개 Docker 이미지로 설치
 
-[릴리스](https://github.com/danhk0612/HK_DevShelf/releases)에서 `compose.image.yaml`, `compose.database.yaml`, `.env.example`을 같은 폴더에 받습니다. GitHub 첨부의 환경 예제 이름이 `default.env.example`이면 `.env.example`로 저장하세요. 이미지는 `ghcr.io/danhk0612/hk_devshelf:0.1.0`이며 Linux amd64·루트 경로용입니다. NAS에서 소스를 빌드하거나 Node/Composer를 설치할 필요가 없습니다. 이미지에는 특정 도메인이나 운영 비밀번호가 들어 있지 않습니다.
+[릴리스](https://github.com/danhk0612/HK_DevShelf/releases)에서 `compose.image.yaml`, `compose.database.yaml`, `.env.example`을 같은 폴더에 받습니다. GitHub 첨부의 환경 예제 이름이 `default.env.example`이면 `.env.example`로 저장하세요. 이미지는 `ghcr.io/danhk0612/hk_devshelf:0.1.1`이며 Linux amd64·루트 경로용입니다. NAS에서 소스를 빌드하거나 Node/Composer를 설치할 필요가 없습니다. 이미지에는 특정 도메인이나 운영 비밀번호가 들어 있지 않습니다.
 
 ```sh
 cp .env.example .env

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DevShelf API",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "See API.md for field bounds, examples and role policy. Bearer tokens cannot mutate. Session writes require X-CSRF-Token."
   },
   "servers": [

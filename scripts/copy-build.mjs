@@ -19,4 +19,4 @@ if(count!==1) throw new Error('Expected one SvelteKit bootstrap; inspect changed
 await writeFile(output+'/boot.js',globalThis.bootstrap);
 await writeFile(output+'/index.html',html);
 
-await writeFile(output+'/build-info.json',JSON.stringify({base:process.env.BASE_PATH||'',version:'0.1.0'})+'\n');
+await writeFile(output+'/build-info.json',JSON.stringify({base:process.env.BASE_PATH||'',version:'0.1.1'})+'\n');
